@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Table cards · Pimento House</title>
+<style>*{box-sizing:border-box}body{max-width:900px;margin:auto;padding:22px;background:#faf6ea;color:#213e30;font:16px/1.5 system-ui}h1,h2{font-family:Georgia,serif}form{display:grid;gap:10px;max-width:520px}label,input{display:block;width:100%}input,button{padding:10px;font:inherit}button{background:#214e3e;color:white;border:0;border-radius:6px;cursor:pointer}#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:20px}article{border:1px solid #849282;text-align:center;padding:20px;border-radius:12px;background:white;break-inside:avoid}canvas{width:155px;max-width:100%;height:auto}a{color:inherit}@media print{header,#status{display:none}body{padding:0;background:white}#cards{grid-template-columns:repeat(2,1fr)}article{border-style:dashed}}</style>
+<header><a href="index.html">← Menu</a><h1>Print table cards</h1><p>Enter the menu address your guests can open on their phones. Each card links to its own table.</p>
+<form><label>Menu URL<input id="url" type="url" required placeholder="https://your-restaurant.com/menu/"></label><label>Number of tables<input id="quantity" type="number" value="6" min="1" max="60" required></label><button>Generate cards</button></form><p><button id="print" hidden>Print cards</button></p></header><p id="status" role="status"></p><main id="cards"></main>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script><script>
+const field=document.querySelector('#url'), cards=document.querySelector('#cards'), printButton=document.querySelector('#print'), statusLine=document.querySelector('#status');
+if(/^https?:$/.test(location.protocol))field.value=new URL('index.html',location.href).href;
+function makeCard(menu,table){
+ menu.searchParams.set('table',String(table));
+ const code=qrcode(0,'M');code.addData(menu.href);code.make();
+ const modules=code.getModuleCount(),scale=6,canvas=document.createElement('canvas');
+ canvas.width=canvas.height=(modules+8)*scale;
+ const pen=canvas.getContext('2d');pen.fillStyle='white';pen.fillRect(0,0,canvas.width,canvas.height);pen.fillStyle='black';
+ for(let y=0;y<modules;y++)for(let x=0;x<modules;x++)if(code.isDark(y,x))pen.fillRect((x+4)*scale,(y+4)*scale,scale,scale);
+ const card=document.createElement('article');card.innerHTML='<small>PIMENTO HOUSE</small><h2>Table '+table+'</h2>';
+ const link=document.createElement('a');link.href=menu.href;link.textContent='Open table menu';canvas.setAttribute('aria-label','QR code for table '+table);card.append(canvas,document.createElement('br'),link);return card;
+}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();cards.replaceChildren();printButton.hidden=true;
+ try{const menu=new URL(field.value);if(!['http:','https:'].includes(menu.protocol)||menu.username||menu.password)throw Error('Enter an HTTP or HTTPS menu address without credentials.');
+ if(typeof qrcode!=='function')throw Error('The QR encoder could not load. Connect to the internet and reload.');
+ const group=document.createDocumentFragment(),count=Number(document.querySelector('#quantity').value);
+ for(let table=1;table<=count;table++)group.append(makeCard(menu,table));
+ cards.append(group);printButton.hidden=false;statusLine.textContent=count+' cards ready. Scan one with your phone before printing.';
+ }catch(err){statusLine.textContent=err instanceof Error?err.message:'Could not encode this address. Try a shorter menu URL.'}};
+printButton.onclick=()=>window.print();
+</script></html>
