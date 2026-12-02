@@ -18,7 +18,7 @@ const sides=['Rice and peas','Festival','Roasted yam'];
 const requests=['Water','Cutlery','Server assistance'];
 
 const el=id=>document.getElementById(id),money=n=>'J$'+n.toLocaleString('en-JM');
-const table='1',offline=false,desks=['Kitchen','Bar','Floor','Menu controls','Cashier'];
+const table='1',offline=location.hostname==='kevorwilliams18-a11y.github.io'||location.protocol==='file:',desks=['Kitchen','Bar','Floor','Menu controls','Cashier'];
 let token='',staff=false,model,desk='Kitchen',busy=false;
 const button=(cmd,text)=>'<button type="button" data-cmd="'+cmd+'">'+text+'</button>';
 const opts=list=>list.map((x,i)=>'<option value="'+i+'">'+x+'</option>').join('');
@@ -37,7 +37,48 @@ function render(){const page=el('page');
  if(desk==='Cashier')page.innerHTML+=[...new Set([table,...model.tickets.map(t=>t.table),...model.calls.map(c=>c.table)])].map(n=>'<article class="panel"><h3>Table '+n+'</h3>'+bill(model.tickets.filter(t=>t.table===n))+button('close-'+n,'Close paid table')+'</article>').join('');
 }
 
-async function refresh(force=false,action){if(!token){staff=false;model=null;render();return}
+function freshService(){return {visits:{},tickets:[],calls:[],stock:{},eta:20,receipts:{}}}
+function priceLine(line){return basePrices[line.item]+line.size*upsizes[line.item]+(line.sauce?100:0)}
+function serviceAction(s,a,staff){
+ const fail=m=>{throw Error(m)};
+ if(!/^[1-9]\d{0,2}$/.test(String(a.table)))fail('Choose a table from 1 to 999.');
+ const visit=s.visits[a.table]||1;
+ if(a.type==='order' && Object.hasOwn(s.receipts,String(a.key)))return s.receipts[a.key];
+ if(a.visit!==visit)fail('This table has started a new visit. Review your order.');
+ if(['stock','eta','advance','resolve','close'].includes(a.type)&&!staff)fail('Staff access required.');
+ const current=x=>x.table===a.table&&x.visit===visit;
+ const integer=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
+ if(a.type==='order'){
+  if(!/^[a-zA-Z0-9-]{10,100}$/.test(a.key)||!integer(a.seat,1,30)||!Array.isArray(a.lines)||!integer(a.lines.length,1,100))fail('Check seat and basket.');
+  const lines=a.lines.map(l=>{
+   if(!integer(l.item,0,5)||!integer(l.qty,1,99)||!integer(l.size,0,1)||!integer(l.side,0,l.item===0||l.item===5?2:0)||typeof l.sauce!=='boolean'||(l.sauce&&l.item===4))fail('Invalid dish options.');
+   if(s.stock[l.item])fail('A selected dish is sold out. Remove it from your basket.');
+   return {item:l.item,qty:l.qty,size:l.size,side:l.side,sauce:l.sauce,unit:priceLine(l),station:l.item===4?'Bar':'Kitchen'};
+  });
+  if(a.reward&&!s.stock[3])lines.push({item:3,qty:1,size:0,side:0,sauce:false,unit:0,station:'Kitchen'});
+  const id=s.tickets.length+1;
+  s.tickets.push({id,table:a.table,visit,seat:a.seat,time:Date.now(),lines,status:Object.fromEntries(lines.map(l=>[l.station,'Received']))});
+  s.receipts[a.key]=id;return id;
+ }
+ if(a.type==='request'){if(!requests.includes(a.kind))fail('Unknown request.');if(!s.calls.some(x=>current(x)&&x.kind===a.kind&&!x.done))s.calls.push({id:s.calls.length+1,table:a.table,visit,kind:a.kind,done:false});return}
+ if(a.type==='stock'&&integer(a.item,0,5)&&typeof a.sold==='boolean'){s.stock[a.item]=a.sold;return}
+ if(a.type==='eta'&&integer(a.minutes,0,240)){s.eta=a.minutes;return}
+ if(a.type==='advance'){const t=s.tickets.find(x=>x.id===a.id&&current(x));const steps=['Received','Preparing','Ready'];if(!t||!Object.hasOwn(t.status,a.station)||steps.indexOf(a.next)!==steps.indexOf(t.status[a.station])+1||!steps.includes(a.next))fail('Refresh this ticket.');t.status[a.station]=a.next;return}
+ if(a.type==='resolve'){const call=s.calls.find(x=>current(x)&&x.id===a.id);if(!call)fail('Request unavailable.');call.done=true;return}
+ if(a.type==='close'){s.visits[a.table]=visit+1;return}
+ fail('Invalid action.');
+}
+function serviceView(s,table,staff){const active=x=>x.visit===(s.visits[x.table]||1)&&(staff||x.table===table);return {visits:staff?s.visits:{[table]:s.visits[table]||1},tickets:s.tickets.filter(active),calls:s.calls.filter(active),stock:s.stock,eta:s.eta}}
+
+
+async function refresh(force=false,action){
+ if(offline){
+  const key='pimento-service-v2',state=JSON.parse(localStorage.getItem(key)||'null')||freshService();
+  if(action){serviceAction(state,action,true);localStorage.setItem(key,JSON.stringify(state))}
+  const next=serviceView(state,table,true);const changed=JSON.stringify(next)!==JSON.stringify(model);
+  staff=true;model=next;if(force||changed)render();return
+ }
+ if(!token){staff=false;model=null;render();return}
  const key=token,res=await fetch('/staff-api?table=1',{method:action?'POST':'GET',headers:{'Content-Type':'application/json','X-Staff':key},body:action?JSON.stringify(action):undefined,cache:'no-store'});
  if(key!==token)return;
  const data=await res.json();if(!res.ok){if(res.status===401){token='';staff=false;model=null;render()}throw Error(data.error)}
@@ -56,5 +97,5 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-cmd]
 document.addEventListener('submit',async e=>{e.preventDefault();try{if(e.target.id==='login')token=el('pin').value;
  if(e.target.id==='estimate')await send({type:'eta',minutes:+el('eta').value});else await refresh(true);el('notice').textContent=''
 }catch(err){el('notice').textContent=err.message}});
-if(location.hostname==='kevorwilliams18-a11y.github.io'){document.getElementById('page').innerHTML='<h2>Staff sign-in</h2><p>Live order service is awaiting connection. Staff sign-in will open here once connected.</p>'}else render();setInterval(()=>{if(staff&&!busy&&!document.activeElement?.matches('input'))refresh().catch(err=>el('notice').textContent=err.message)},2500);
+if(offline){el('notice').textContent='Demo workspace · Orders from the guest menu appear here when opened in the same browser.';refresh(true).catch(err=>el('notice').textContent=err.message)}else render();setInterval(()=>{if(staff&&!busy&&!document.activeElement?.matches('input'))refresh().catch(err=>el('notice').textContent=err.message)},2500);
 </script></html>
