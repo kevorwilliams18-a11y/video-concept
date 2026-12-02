@@ -56,5 +56,5 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-cmd]
 document.addEventListener('submit',async e=>{e.preventDefault();try{if(e.target.id==='login')token=el('pin').value;
  if(e.target.id==='estimate')await send({type:'eta',minutes:+el('eta').value});else await refresh(true);el('notice').textContent=''
 }catch(err){el('notice').textContent=err.message}});
-render();setInterval(()=>{if(staff&&!busy&&!document.activeElement?.matches('input'))refresh().catch(err=>el('notice').textContent=err.message)},2500);
+if(location.hostname==='kevorwilliams18-a11y.github.io'){document.getElementById('page').innerHTML='<h2>Staff sign-in</h2><p>Live order service is awaiting connection. Staff sign-in will open here once connected.</p>'}else render();setInterval(()=>{if(staff&&!busy&&!document.activeElement?.matches('input'))refresh().catch(err=>el('notice').textContent=err.message)},2500);
 </script></html>
