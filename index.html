@@ -30,7 +30,7 @@ function reward(){if(!state.birthday)return false;const now=new Date(),today=new
 function change(i,delta){cart[i]=Math.max(0,(cart[i]||0)+delta);if(!cart[i])delete cart[i];localStorage.setItem(basketKey,JSON.stringify(cart));render()}
 function render(){
  el('tableLabel').textContent='Table '+table;
- el('nav').innerHTML=['Menu','Basket','My orders','Rewards','Kitchen'].map(v=>'<button data-view="'+v+'" aria-pressed="'+(view===v)+'">'+v+(v==='Basket'?' ('+count()+')':'')+'</button>').join('');
+ el('nav').innerHTML=['Menu','Basket','My orders','Rewards'].map(v=>'<button data-view="'+v+'" aria-pressed="'+(view===v)+'">'+v+(v==='Basket'?' ('+count()+')':'')+'</button>').join('');
  let html='';
  if(view==='Menu'){const results=match(query);html='<div class="hero"><small>KINGSTON KITCHEN</small><h1>From the<br><em>grill.</em></h1><p>Jerk favourites, cool drinks and a little something sweet.</p></div><h2>Ask the menu</h2><form id="search"><input aria-label="Menu question" id="q" placeholder="Chicken dishes under J$1,500?"><button class="primary">Find dishes</button></form><p class="filters"><button data-query="vegan">Vegan</button> <button data-query="spicy">Spicy</button> <button data-query="">Show all</button></p><div class="grid">'+results.map(d=>'<article class="dish" style="--accent:'+['#ff9985','#cfc1ff','#8bddd2','#f8c773','#edabc9','#a9dba1'][d.i]+'"><small>'+['Charcoal grill','Curry pot','Seafood','Sides','Cool drinks','Grill'][d.i]+'</small><h3>'+d.name+'</h3><p>'+d.desc+'</p><div class="buy"><span class="price">'+money(d.price)+'</span><button data-add="'+d.i+'" aria-label="Add '+d.name+'">+ Add</button></div></article>').join('')+'</div>'+(results.length?'':'<p>No matches. Try a dish, “mild”, “vegan” or a budget.</p>')}
  if(view==='Rewards'){html='<h2>Birthday at Pimento</h2><div class="panel"><h3>Plantain bites on us</h3><p>Save your birthday on this device to add a free starter to one order during your birthday week.</p><form id="birthday"><label>Month <select id="month">'+Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join('')+'</select></label><label>Day <input id="day" type="number" min="1" max="31" required></label><button>Save birthday</button></form><p>'+(state.birthday?'Saved birthday (MM-DD) · '+state.birthday:'')+'</p>'+(reward()?'<b>Your free starter is available.</b>':'')+'</div>'}
@@ -81,15 +81,15 @@ function serviceAction(s,a,staff){
 function serviceView(s,table,staff){const active=x=>x.visit===(s.visits[x.table]||1)&&(staff||x.table===table);return {visits:staff?s.visits:{[table]:s.visits[table]||1},tickets:s.tickets.filter(active),calls:s.calls.filter(active),stock:s.stock,eta:s.eta}}
 
 const offline=location.protocol==='file:', ledger='pimento-service-v2';
-let token=sessionStorage.staffKey||'', staff=offline, model,visit=0,lines=[],nonce='',desk='Kitchen',busy=false;
+let staff=false, model,visit=0,lines=[],nonce='',desk='Kitchen',busy=false;
 const draftKey=()=>basketKey+'-visit-'+visit;
 function draft(){localStorage.setItem(draftKey(),JSON.stringify({lines,nonce}))}
 async function remote(action){
- const res=await fetch('/api?table='+table,{method:action?'POST':'GET',headers:{'Content-Type':'application/json','X-Staff':token},body:action?JSON.stringify(action):undefined,cache:'no-store'});
+ const res=await fetch('/api?table='+table,{method:action?'POST':'GET',headers:{'Content-Type':'application/json'},body:action?JSON.stringify(action):undefined,cache:'no-store'});
  const data=await res.json();if(!res.ok)throw Error(data.error);return data
 }
 async function refresh(force=false){
- const data=offline?{model:serviceView(read(ledger,freshService()),table,true),staff:true}:await remote();
+ const data=offline?{model:serviceView(read(ledger,freshService()),table,false),staff:false}:await remote();
  const changed=JSON.stringify(model)!==JSON.stringify(data.model)||staff!==data.staff;
  model=data.model;staff=data.staff;
  const v=model.visits[table]||1;
@@ -98,7 +98,7 @@ async function refresh(force=false){
  if(changed||force)render()
 }
 async function send(action,t=table){const a={...action,table:t,visit:model.visits[t]||1};
- if(offline){const s=read(ledger,freshService());serviceAction(s,a,true);localStorage.setItem(ledger,JSON.stringify(s))}else await remote(a);
+ if(offline){const s=read(ledger,freshService());serviceAction(s,a,false);localStorage.setItem(ledger,JSON.stringify(s))}else await remote(a);
  await refresh(true)
 }
 const button=(cmd,text)=>'<button type="button" data-cmd="'+cmd+'">'+text+'</button>';
@@ -110,21 +110,12 @@ function bill(list){const seats={};for(const t of list)for(const l of t.lines)se
 function renderService(){
  if(!model){el('page').innerHTML='<p>Connecting to table service…</p>';return}
  const page=el('page'),tickets=model.tickets.filter(t=>t.table===table);
- el('nav').innerHTML=['Menu','Basket','My orders','Service','Rewards','Staff'].map(v=>'<button data-view="'+v+'" aria-pressed="'+(view===v)+'">'+v+(v==='Basket'?' ('+lines.reduce((n,l)=>n+l.qty,0)+')':'')+'</button>').join('');
+ el('nav').innerHTML=['Menu','Basket','My orders','Service','Rewards'].map(v=>'<button data-view="'+v+'" aria-pressed="'+(view===v)+'">'+v+(v==='Basket'?' ('+lines.reduce((n,l)=>n+l.qty,0)+')':'')+'</button>').join('');
  if(view==='Menu'){el('search').insertAdjacentHTML('beforebegin','<p>Kitchen wait · <b>'+model.eta+' minutes</b></p>');for(const b of page.querySelectorAll('[data-add]')){const i=+b.dataset.add;b.outerHTML=model.stock[i]?'<b>Sold out</b>':button('choose-'+i,'Choose options')}}
  if(view==='Basket')page.innerHTML='<h2>Your basket</h2><label>Seat number <input type="number" required min="1" max="30" id="seat" value="'+(Number(sessionStorage.getItem(seatKey))||1)+'"></label>'+lines.map((l,i)=>'<div class="row"><div>'+lineName(l)+'<br>'+money(priceLine(l)*l.qty)+(model.stock[l.item]?' · Sold out':'')+'</div><div>'+button('minus-'+i,'−')+' '+l.qty+' '+button('plus-'+i,'+')+'</div></div>').join('')+(lines.length?'<p>Total · '+money(lines.reduce((n,l)=>n+priceLine(l)*l.qty,0))+'</p>'+button('checkout','Place order'):'<p>Your basket is empty.</p>');
  if(view==='My orders')page.innerHTML='<h2>Table '+table+' bill</h2>'+bill(tickets)+tickets.slice().reverse().map(t=>'<article class="panel"><h3>Ticket '+t.id+' · Seat '+t.seat+'</h3>'+t.lines.map(l=>'<p>'+l.qty+' × '+lineName(l)+' · '+money(l.unit*l.qty)+'</p>').join('')+Object.entries(t.status).map(([s,v])=>s+' · '+v).join(' / ')+'</article>').join('');
  if(view==='Service')page.innerHTML='<h2>Call a server</h2>'+requests.map((r,i)=>button('call-'+i,r)).join(' ')+model.calls.filter(c=>c.table===table).map(c=>'<p>'+c.kind+' · '+(c.done?'Handled':'Requested')+'</p>').join('');
- if(view!=='Staff')return;
- page.innerHTML='<h2>Service desk</h2>';
- if(!staff){page.innerHTML+='<form id="login"><input id="pin" required type="password" aria-label="Staff access key" placeholder="Staff access key"><button>Sign in</button></form>';return}
- page.innerHTML+='<a href="tables.html">Print QR cards</a> '+(offline?'':button('logout','Sign out'))+'<p>'+desks.map((s,i)=>button('desk-'+i,s)).join(' ')+'</p><h3>'+desk+'</h3>';
- if(['Kitchen','Bar'].includes(desk)){page.innerHTML+=model.tickets.filter(t=>t.status[desk]).map(t=>'<article class="panel"><h3>Table '+t.table+' · Seat '+t.seat+'</h3><small>Ticket '+t.id+' · '+new Date(t.time).toLocaleTimeString()+'</small>'+t.lines.filter(l=>l.station===desk).map(l=>'<p>'+l.qty+' × '+lineName(l)+'</p>').join('')+t.status[desk]+' '+(t.status[desk]==='Ready'?'':button('advance-'+t.id,t.status[desk]==='Received'?'Start preparing':'Mark ready'))+'</article>').join('')||'<p>No tickets yet.</p>'}
- if(desk==='Floor')page.innerHTML+=model.calls.filter(c=>!c.done).map(c=>'<p>Table '+c.table+' · '+c.kind+' '+button('resolve-'+c.id,'Mark handled')+'</p>').join('')||'<p>No open requests.</p>';
- if(desk==='Menu controls')page.innerHTML+='<form id="estimate"><label>Kitchen wait (minutes) <input type="number" id="eta" required min="0" max="240" value="'+model.eta+'"></label><button>Save estimate</button></form>'+dishes.map((d,i)=>'<div class="row">'+d.name+button('stock-'+i,model.stock[i]?'Sold out · Restore':'Available · Mark sold out')+'</div>').join('');
- if(desk==='Cashier')page.innerHTML+=[...new Set([table,...model.tickets.map(t=>t.table),...model.calls.map(c=>c.table)])].map(n=>'<article class="panel"><h3>Table '+n+'</h3>'+bill(model.tickets.filter(t=>t.table===n))+button('close-'+n,'Close paid table')+'</article>').join('');
 }
-const desks=['Kitchen','Bar','Floor','Menu controls','Cashier'];
 function selection(){return {item:+el('options').dataset.item,size:+el('portion').value,side:+(el('side')?.value||0),sauce:!!el('sauce')?.checked,qty:1}}
 function quote(){el('quote').textContent='Item total · '+money(priceLine(selection()))}
 function choose(i){const dlg=el('options');dlg.dataset.item=i;dlg.innerHTML='<form id="custom"><h2>'+dishes[i].name+'</h2><label>Portion <select id="portion">'+opts(menuOptions[i])+'</select></label>'+([0,5].includes(i)?'<label>Side <select id="side">'+opts(sides)+'</select></label>':'')+(i===4?'':'<label><input type="checkbox" id="sauce"> Extra sauce + J$100</label>')+'<output id="quote"></output><button>Add to basket</button>'+button('dismiss','Cancel')+'</form>';dlg.showModal();quote()}
@@ -137,18 +128,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-cmd]
  if(cmd==='plus'||cmd==='minus'){lines[i].qty=Math.min(99,lines[i].qty+(cmd==='plus'?1:-1));lines=lines.filter(l=>l.qty);edited()}
  if(cmd==='checkout'){if(!el('seat').reportValidity())return;const seat=+el('seat').value,year=reward(),free=!!year&&!model.stock[3];if(!nonce)nonce=Date.now()+'-'+Math.random().toString(36).slice(2);draft();await send({type:'order',lines,seat,key:nonce,reward:free});if(free){state.redeemed=year;save()}lines=[];nonce='';draft();view='My orders';render();el('notice').textContent='Order received.'}
  if(cmd==='call'){await send({type:'request',kind:requests[i]});el('notice').textContent='Request sent to floor staff.'}
- if(cmd==='desk'){desk=desks[i];render()}
- if(cmd==='stock')await send({type:'stock',item:i,sold:!model.stock[i]});
- if(cmd==='advance'){const t=model.tickets.find(t=>t.id===i);await send({type:'advance',id:i,station:desk,next:t.status[desk]==='Received'?'Preparing':'Ready'},t.table)}
- if(cmd==='resolve'){const c=model.calls.find(c=>c.id===i);await send({type:'resolve',id:i},c.table)}
- if(cmd==='close'&&confirm('Payment received? Close table '+arg+' and start a fresh visit?'))await send({type:'close'},arg);
- if(cmd==='logout'){token='';delete sessionStorage.staffKey;await refresh(true)}
  }catch(err){el('notice').textContent=err.message}finally{busy=false}
 });
 document.addEventListener('submit',async e=>{try{
  if(e.target.id==='custom'){e.preventDefault();const item=selection();if(model.stock[item.item])throw Error('This dish is sold out.');lines.push(item);el('options').close();edited();el('notice').textContent=dishes[item.item].name+' added.'}
- if(e.target.id==='estimate'){e.preventDefault();await send({type:'eta',minutes:+el('eta').value})}
- if(e.target.id==='login'){e.preventDefault();token=el('pin').value;await refresh(true);if(!staff){token='';throw Error('Invalid staff key.')}sessionStorage.staffKey=token}
  }catch(err){el('notice').textContent=err.message}});
 refresh(true).catch(()=>el('notice').textContent='Run the restaurant server for shared service, or open this HTML file for a local demo.');
 setInterval(()=>{if(!busy&&!el('options').open&&!document.activeElement?.matches('input,select'))refresh().catch(()=>el('notice').textContent='Connection interrupted. Reconnecting…')},2500);
