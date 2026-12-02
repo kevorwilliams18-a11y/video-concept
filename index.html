@@ -80,7 +80,8 @@ function serviceAction(s,a,staff){
 }
 function serviceView(s,table,staff){const active=x=>x.visit===(s.visits[x.table]||1)&&(staff||x.table===table);return {visits:staff?s.visits:{[table]:s.visits[table]||1},tickets:s.tickets.filter(active),calls:s.calls.filter(active),stock:s.stock,eta:s.eta}}
 
-const offline=location.protocol==='file:', ledger='pimento-service-v2';
+const pagesPreview=location.hostname==='kevorwilliams18-a11y.github.io';
+const offline=pagesPreview||location.protocol==='file:', ledger='pimento-service-v2';
 let staff=false, model,visit=0,lines=[],nonce='',desk='Kitchen',busy=false;
 const draftKey=()=>basketKey+'-visit-'+visit;
 function draft(){localStorage.setItem(draftKey(),JSON.stringify({lines,nonce}))}
@@ -133,6 +134,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-cmd]
 document.addEventListener('submit',async e=>{try{
  if(e.target.id==='custom'){e.preventDefault();const item=selection();if(model.stock[item.item])throw Error('This dish is sold out.');lines.push(item);el('options').close();edited();el('notice').textContent=dishes[item.item].name+' added.'}
  }catch(err){el('notice').textContent=err.message}});
+if(pagesPreview)document.querySelector('footer').textContent='Online preview · Orders stay on this device until restaurant service is connected.';
 refresh(true).catch(()=>el('notice').textContent='Run the restaurant server for shared service, or open this HTML file for a local demo.');
 setInterval(()=>{if(!busy&&!el('options').open&&!document.activeElement?.matches('input,select'))refresh().catch(()=>el('notice').textContent='Connection interrupted. Reconnecting…')},2500);
 
