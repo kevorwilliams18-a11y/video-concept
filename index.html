@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pimento House | Table menu</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f9f4e8;color:#20382e;font:16px/1.55 system-ui}header,main,footer{max-width:850px;margin:auto;padding:22px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #bdc8b6}header b{letter-spacing:.14em}nav{display:flex;gap:.5rem;flex-wrap:wrap}button,input,select{font:inherit;padding:.6em .85em;border:1px solid #a8b7a9;border-radius:9px;background:#fffdf7;color:inherit}button{cursor:pointer}button:hover,button[aria-pressed=true],.primary{background:#214e3e;color:white}h1,h2,h3{font-family:Georgia,serif;line-height:1.1}h1{font-size:clamp(42px,8vw,74px);margin:12px 0}h2{font-size:32px}.hero{padding:30px;border-radius:20px;background:#214e3e;color:#fff8df;margin:14px 0 24px}.hero small{letter-spacing:.15em}form{display:flex;gap:8px;flex-wrap:wrap}input{min-width:0;flex:1}.row{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:18px 0;border-bottom:1px solid #ccd0bf}.row h3{font-size:23px;margin:0 0 6px}.row p{margin:0}.price{white-space:nowrap;font-weight:bold}.muted,footer{font-size:.88rem}.panel{padding:20px;background:#fffdf6;border:1px solid #cbd2c2;border-radius:15px;margin:18px 0}button:focus-visible,input:focus-visible{outline:3px solid #c58122}#notice{font-weight:bold}nav button{flex:1}@media(max-width:520px){header{align-items:start;gap:10px;flex-direction:column}.row{gap:8px}.hero{padding:20px}}
+</style>
+<header><b>PIMENTO HOUSE</b><span id="tableLabel"></span></header><main><nav id="nav"></nav><p id="notice" role="status"></p><section id="page"></section></main><footer>Kingston · Interactive restaurant demo · Orders and rewards stay in this browser.</footer>
+<script>
+const dishes=[
+{name:'Pimento jerk chicken',price:1550,desc:'Charcoal-grilled chicken, rice and peas, pickled slaw.',tags:'chicken spicy mains'},
+{name:'Coconut chickpea curry',price:1250,desc:'Chickpeas simmered with coconut milk, pumpkin and thyme.',tags:'vegan vegetarian mild mains curry'},
+{name:'Escovitch snapper',price:2450,desc:'Pan-fried fish with peppered vinegar and crisp vegetables.',tags:'fish seafood spicy mains'},
+{name:'Plantain bites',price:550,desc:'Sweet fried plantain with a lime and scallion dip.',tags:'vegan vegetarian mild starter appetizer sides'},
+{name:'Sorrel cooler',price:450,desc:'Chilled hibiscus with fresh ginger and lime.',tags:'vegan vegetarian drinks cold'},
+{name:'Lemon herb chicken',price:1450,desc:'Grilled chicken breast with lemon, thyme and roasted yam.',tags:'chicken mild mains'}];
+const table=new URLSearchParams(location.search).get('table')?.match(/^\d{1,3}$/)?.[0]||'1';
+const key='pimento-demo-v1', basketKey=key+'-table-'+table;
+const read=(k,f)=>JSON.parse(localStorage.getItem(k)||JSON.stringify(f));
+let state=read(key,{orders:[],birthday:'',redeemed:''}),cart=read(basketKey,{}),view='Menu',query='';
+const money=n=>'J$'+n.toLocaleString('en-JM');
+const el=id=>document.getElementById(id);
+const count=()=>Object.values(cart).reduce((a,b)=>a+b,0);
+const save=()=>localStorage.setItem(key,JSON.stringify(state));
+function match(q){
+ const words=q.toLowerCase().split(/[^a-z]+/),limit=q.replaceAll(',','').match(/(?:under|below|less than|up to|budget(?: of)?)\s*(?:j?\$)?\s*(\d+)/i);
+ const terms=words.filter(w=>w.length>2&&dishes.some(d=>(d.name+' '+d.tags).toLowerCase().split(/\s+/).includes(w)));
+ if(q.trim()&&!terms.length&&!limit)return [];
+ return dishes.map((d,i)=>({...d,i})).filter(d=>terms.every(w=>(d.name+' '+d.tags).toLowerCase().split(/\s+/).includes(w))&&(!limit||(/under|below|less than/i.test(limit[0])?d.price<+limit[1]:d.price<=+limit[1])));
+}
+function reward(){if(!state.birthday)return false;const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate()),[m,d]=state.birthday.split('-').map(Number);let next=new Date(today.getFullYear(),m-1,d);if(next<today)next.setFullYear(next.getFullYear()+1);return (next-today)/86400000<=7&&state.redeemed!==String(next.getFullYear())?String(next.getFullYear()):false}
+function change(i,delta){cart[i]=Math.max(0,(cart[i]||0)+delta);if(!cart[i])delete cart[i];localStorage.setItem(basketKey,JSON.stringify(cart));render()}
+function render(){
+ el('tableLabel').textContent='Table '+table;
+ el('nav').innerHTML=['Menu','Basket','Rewards','Kitchen'].map(v=>'<button data-view="'+v+'" aria-pressed="'+(view===v)+'">'+v+(v==='Basket'?' ('+count()+')':'')+'</button>').join('');
+ let html='';
+ if(view==='Menu'){const results=match(query);html='<div class="hero"><small>KINGSTON KITCHEN</small><h1>From the grill.</h1><p>Jerk favourites, cool drinks and a little something sweet.</p></div><h2>Ask the menu</h2><form id="search"><input aria-label="Menu question" id="q" placeholder="Chicken dishes under J$1,500?"><button class="primary">Find dishes</button></form><p><button data-query="vegan">Vegan</button> <button data-query="spicy">Spicy</button> <button data-query="">Show all</button></p>'+results.map(d=>'<article class="row"><div><h3>'+d.name+'</h3><p>'+d.desc+'</p><small>'+d.tags.split(' ').join(' · ')+'</small></div><div><span class="price">'+money(d.price)+'</span><br><button data-add="'+d.i+'" aria-label="Add '+d.name+'">+ Add</button></div></article>').join('')+(results.length?'':'<p>No matches. Try a dish, “mild”, “vegan” or a budget.</p>')}
+ if(view==='Basket'){html='<h2>Your basket</h2>'+Object.entries(cart).map(([i,n])=>'<div class="row"><div><b>'+dishes[i].name+'</b><br>'+money(n*dishes[i].price)+'</div><div><button data-minus="'+i+'" aria-label="Remove one '+dishes[i].name+'">−</button> '+n+' <button data-add="'+i+'" aria-label="Add one '+dishes[i].name+'">+</button></div></div>').join('')+(count()?'<p>Total <b>'+money(Object.entries(cart).reduce((s,[i,n])=>s+dishes[i].price*n,0))+'</b></p>'+(reward()?'<p>Birthday reward included · Free plantain bites</p>':'')+'<button class="primary" id="place">Place demo order</button>':'<p>Your basket is empty.</p>')}
+ if(view==='Rewards'){html='<h2>Birthday at Pimento</h2><div class="panel"><h3>Plantain bites on us</h3><p>Save your birthday on this device to add a free starter to one order during your birthday week.</p><form id="birthday"><label>Month <select id="month">'+Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join('')+'</select></label><label>Day <input id="day" type="number" min="1" max="31" required></label><button>Save birthday</button></form><p>'+(state.birthday?'Saved birthday (MM-DD) · '+state.birthday:'')+'</p>'+(reward()?'<b>Your free starter is available.</b>':'')+'</div>'}
+ if(view==='Kitchen'){html='<h2>Kitchen orders</h2><p>Demo tickets from this browser.</p>'+[...state.orders].reverse().map(o=>'<article class="panel"><b>Table '+o.table+' · Ticket '+o.id+'</b><p>'+o.items.join('<br>')+'</p><strong>'+o.status+'</strong> '+(o.status!=='Ready'?'<button data-ticket="'+o.id+'">'+(o.status==='Received'?'Start cooking':'Mark ready')+'</button>':'')+'</article>').join('')+(state.orders.length?'':'<p>New orders appear here after checkout.</p>')}
+ el('page').innerHTML=html;if(view==='Menu')el('q').value=query;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.view){view=d.view;el('notice').textContent='';render()}
+ if(d.query!==undefined){query=d.query;render()}
+ if(d.add!==undefined){change(+d.add,1);el('notice').textContent=dishes[d.add].name+' added.'}
+ if(d.minus!==undefined)change(+d.minus,-1);
+ if(b.id==='place'&&count()){const id=state.orders.length+1,items=Object.entries(cart).map(([i,n])=>n+' × '+dishes[i].name),year=reward();if(year){items.push('1 × Birthday plantain bites (free)');state.redeemed=year}state.orders.push({id,table,items,status:'Received'});save();cart={};localStorage.removeItem(basketKey);render();el('notice').textContent='Order '+id+' received for table '+table+'.'}
+ if(d.ticket){const o=state.orders.find(o=>o.id===+d.ticket);o.status=o.status==='Received'?'Cooking':'Ready';save();render()}
+});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='search'){query=el('q').value;render();el('notice').textContent=match(query).length+' matching dishes.'}if(e.target.id==='birthday'){const m=+el('month').value,d=+el('day').value;if(new Date(2000,m-1,d).getMonth()!==m-1){el('notice').textContent='Choose a valid date.';return}state.birthday=[m,d].map(v=>String(v).padStart(2,'0')).join('-');save();render();el('notice').textContent='Birthday saved.'}});
+window.addEventListener('storage',()=>{state=read(key,{orders:[],birthday:'',redeemed:''});cart=read(basketKey,{});render()});render();
+</script></html>
