@@ -4,7 +4,7 @@
 <form><label>Menu URL<input id="url" type="url" required placeholder="https://your-restaurant.com/menu/"></label><label>Number of tables<input id="quantity" type="number" value="6" min="1" max="60" required></label><button>Generate cards</button></form><p><button id="print" hidden>Print cards</button></p></header><p id="status" role="status"></p><main id="cards"></main>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script><script>
 const field=document.querySelector('#url'), cards=document.querySelector('#cards'), printButton=document.querySelector('#print'), statusLine=document.querySelector('#status');
-if(/^https?:$/.test(location.protocol))field.value=new URL('index.html',location.href).href;
+// Enter the guest-facing menu address printed on table cards.
 function makeCard(menu,table){
  menu.searchParams.set('table',String(table));
  const code=qrcode(0,'M');code.addData(menu.href);code.make();
