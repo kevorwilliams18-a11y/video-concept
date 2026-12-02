@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pimento House · Staff</title>
+<style>
+:root{color-scheme:dark;--coal:#181719;--paper:#fff5e9;--coral:#ff7966;--lilac:#cfbdfa;--line:#494348}
+*{box-sizing:border-box}body{margin:0;background:var(--coal);color:var(--paper);font:16px/1.5 "DM Sans",Arial,sans-serif}header,main,footer{width:min(1120px,94%);margin:auto}header{padding:24px 0;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}header b{font-size:clamp(19px,3vw,28px);letter-spacing:-.07em}header b:before{content:"✳";color:var(--coral);margin-right:.4em}#tableLabel,.price,small{font:600 13px/1.4 "IBM Plex Mono",monospace}#tableLabel{border:1px solid var(--line);border-radius:30px;padding:6px 13px}nav{display:flex;gap:5px;overflow:auto;padding:13px 0}button,input,select{font:inherit;color:inherit;background:#2b282d;border:1px solid var(--line);border-radius:10px;padding:.7em 1em}button{cursor:pointer}button:hover{border-color:var(--lilac)}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--lilac);outline-offset:3px}nav button{white-space:nowrap;border-radius:99px;background:transparent;border-color:transparent}nav button[aria-pressed=true]{background:var(--paper);color:var(--coal)}.hero{position:relative;isolation:isolate;overflow:hidden;background:var(--coral);color:var(--coal);padding:clamp(28px,5vw,65px);border-radius:18px}.hero:after{content:"";position:absolute;z-index:-1;width:52%;aspect-ratio:1;right:-9%;top:50%;transform:translateY(-50%) rotate(-18deg);border-radius:50%;background:radial-gradient(circle,#181719 0 1%,#d3bcfe 1.2% 16%,transparent 16.3%),repeating-radial-gradient(circle,#201d23 0 4px,#51444d 5px,#211d24 7px);box-shadow:-14px 14px 0 #b64844}.hero small{letter-spacing:.15em}.hero h1{font-size:clamp(56px,9vw,118px);letter-spacing:-.088em;line-height:.86;margin:.22em 0;font-weight:900}.hero p{max-width:55%;margin:18px 0 0}.hero em{font:italic .94em Georgia,serif;letter-spacing:-.085em}h2{font-size:clamp(26px,4vw,40px);letter-spacing:-.06em;margin:28px 0 12px}h3{letter-spacing:-.045em;font-size:24px;line-height:1.1;margin:0}form{display:flex;flex-wrap:wrap;gap:8px}input{min-width:0;flex:1}input::placeholder{color:#bdb4bf}.primary{background:var(--lilac);color:var(--coal);font-weight:700;border-color:transparent}.filters{display:flex;gap:8px;margin:12px 0 20px}.filters button{padding:5px 14px;border-radius:30px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.dish,.panel,.row{background:#242125;border:1px solid #403a40;border-radius:16px;padding:22px}.dish{display:flex;flex-direction:column;border-top:4px solid var(--accent)}.dish small{color:var(--accent);text-transform:uppercase;font-size:11px;letter-spacing:.12em;margin-bottom:15px}.dish p{color:#d2c9ce;margin:10px 0 22px}.buy,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.buy{margin-top:auto;border-top:1px solid var(--line);padding-top:14px}.buy button{border-radius:99px;background:var(--accent);color:var(--coal);font-weight:bold;padding:6px 16px}.price{font-size:16px}.panel,.row{margin:12px 0}.panel h3{color:var(--lilac)}a{color:var(--lilac)}footer{padding:24px 0;margin-top:28px;border-top:1px solid var(--line);color:#b9b1b7;font-size:13px}#notice:not(:empty){background:#302a36;color:#e4d6ff;padding:10px 16px;border-radius:10px}#notice:empty{margin:0}@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.grid{grid-template-columns:1fr}.hero:after{right:-28%;width:65%}.hero p{max-width:75%}nav button{font-size:14px;padding:8px 10px}.dish{padding:18px}.dish small{margin-bottom:8px}.hero h1{font-size:clamp(48px,14vw,72px)}header{padding:15px 0}}dialog{background:var(--coal);color:var(--paper);border:1px solid var(--line);border-radius:18px;max-width:min(92vw,430px)}dialog::backdrop{background:#000a}dialog form{display:grid;gap:16px}dialog select{width:100%}</style>
+<header><b>PIMENTO HOUSE</b><span>Staff workspace</span></header><main><p id="notice" role="status"></p><section id="page"></section></main><script>
+const dishes=[
+{name:'Pimento jerk chicken',price:1550,desc:'Charcoal-grilled chicken, rice and peas, pickled slaw.',tags:'chicken spicy mains'},
+{name:'Coconut chickpea curry',price:1250,desc:'Chickpeas simmered with coconut milk, pumpkin and thyme.',tags:'vegan vegetarian mild mains curry'},
+{name:'Escovitch snapper',price:2450,desc:'Pan-fried fish with peppered vinegar and crisp vegetables.',tags:'fish seafood spicy mains'},
+{name:'Plantain bites',price:550,desc:'Sweet fried plantain with a lime and scallion dip.',tags:'vegan vegetarian mild starter appetizer sides'},
+{name:'Sorrel cooler',price:450,desc:'Chilled hibiscus with fresh ginger and lime.',tags:'vegan vegetarian drinks cold'},
+{name:'Lemon herb chicken',price:1450,desc:'Grilled chicken breast with lemon, thyme and roasted yam.',tags:'chicken mild mains'}];
+
+const menuOptions=[['Quarter chicken','Half chicken + J$700'],['Regular','Large + J$350'],['Regular','Large + J$500'],['Regular','Large + J$200'],['Regular','Large + J$150'],['Regular','Large + J$350']];
+const basePrices=[1550,1250,2450,550,450,1450],upsizes=[700,350,500,200,150,350];
+const sides=['Rice and peas','Festival','Roasted yam'];
+const requests=['Water','Cutlery','Server assistance'];
+
+const el=id=>document.getElementById(id),money=n=>'J$'+n.toLocaleString('en-JM');
+const table='1',offline=false,desks=['Kitchen','Bar','Floor','Menu controls','Cashier'];
+let token='',staff=false,model,desk='Kitchen',busy=false;
+const button=(cmd,text)=>'<button type="button" data-cmd="'+cmd+'">'+text+'</button>';
+const opts=list=>list.map((x,i)=>'<option value="'+i+'">'+x+'</option>').join('');
+const lineName=l=>dishes[l.item].name+' · '+menuOptions[l.item][l.size].split(' +')[0]+([0,5].includes(l.item)?' · '+sides[l.side]:'')+(l.sauce?' · Extra sauce':'');
+
+function bill(list){const seats={};for(const t of list)for(const l of t.lines)seats[t.seat]=(seats[t.seat]||0)+l.qty*l.unit;
+ return Object.entries(seats).map(([s,n])=>'<p>Seat '+s+' · '+money(n)+'</p>').join('')+'<b>Table total · '+money(Object.values(seats).reduce((a,b)=>a+b,0))+'</b>'}
+
+function render(){const page=el('page');
+ page.innerHTML='<h2>Service desk</h2>';
+ if(!staff){page.innerHTML+='<form id="login"><input id="pin" required type="password" aria-label="Staff access key" placeholder="Staff access key"><button>Sign in</button></form>';return}
+ page.innerHTML+='<a href="tables.html">Print QR cards</a> '+(offline?'':button('logout','Sign out'))+'<p>'+desks.map((s,i)=>button('desk-'+i,s)).join(' ')+'</p><h3>'+desk+'</h3>';
+ if(['Kitchen','Bar'].includes(desk)){page.innerHTML+=model.tickets.filter(t=>t.status[desk]).map(t=>'<article class="panel"><h3>Table '+t.table+' · Seat '+t.seat+'</h3><small>Ticket '+t.id+' · '+new Date(t.time).toLocaleTimeString()+'</small>'+t.lines.filter(l=>l.station===desk).map(l=>'<p>'+l.qty+' × '+lineName(l)+'</p>').join('')+t.status[desk]+' '+(t.status[desk]==='Ready'?'':button('advance-'+t.id,t.status[desk]==='Received'?'Start preparing':'Mark ready'))+'</article>').join('')||'<p>No tickets yet.</p>'}
+ if(desk==='Floor')page.innerHTML+=model.calls.filter(c=>!c.done).map(c=>'<p>Table '+c.table+' · '+c.kind+' '+button('resolve-'+c.id,'Mark handled')+'</p>').join('')||'<p>No open requests.</p>';
+ if(desk==='Menu controls')page.innerHTML+='<form id="estimate"><label>Kitchen wait (minutes) <input type="number" id="eta" required min="0" max="240" value="'+model.eta+'"></label><button>Save estimate</button></form>'+dishes.map((d,i)=>'<div class="row">'+d.name+button('stock-'+i,model.stock[i]?'Sold out · Restore':'Available · Mark sold out')+'</div>').join('');
+ if(desk==='Cashier')page.innerHTML+=[...new Set([table,...model.tickets.map(t=>t.table),...model.calls.map(c=>c.table)])].map(n=>'<article class="panel"><h3>Table '+n+'</h3>'+bill(model.tickets.filter(t=>t.table===n))+button('close-'+n,'Close paid table')+'</article>').join('');
+}
+
+async function refresh(force=false,action){if(!token){staff=false;model=null;render();return}
+ const key=token,res=await fetch('/staff-api?table=1',{method:action?'POST':'GET',headers:{'Content-Type':'application/json','X-Staff':key},body:action?JSON.stringify(action):undefined,cache:'no-store'});
+ if(key!==token)return;
+ const data=await res.json();if(!res.ok){if(res.status===401){token='';staff=false;model=null;render()}throw Error(data.error)}
+ const changed=JSON.stringify(data.model)!==JSON.stringify(model);staff=true;model=data.model;if(force||changed)render()
+}
+const send=(a,t=table)=>refresh(true,{...a,table:t,visit:model.visits[t]||1});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-cmd]');if(!b||busy)return;const [cmd,arg]=b.dataset.cmd.split('-'),i=Number(arg);busy=true;try{
+ if(cmd==='desk'){desk=desks[i];render()}
+ if(cmd==='stock')await send({type:'stock',item:i,sold:!model.stock[i]});
+ if(cmd==='advance'){const t=model.tickets.find(t=>t.id===i);await send({type:'advance',id:i,station:desk,next:t.status[desk]==='Received'?'Preparing':'Ready'},t.table)}
+ if(cmd==='resolve'){const c=model.calls.find(c=>c.id===i);await send({type:'resolve',id:i},c.table)}
+ if(cmd==='close'&&confirm('Payment received? Close table '+arg+' and start a fresh visit?'))await send({type:'close'},arg);
+ if(cmd==='logout'){token='';await refresh(true)}
+
+}catch(err){el('notice').textContent=err.message}finally{busy=false}});
+document.addEventListener('submit',async e=>{e.preventDefault();try{if(e.target.id==='login')token=el('pin').value;
+ if(e.target.id==='estimate')await send({type:'eta',minutes:+el('eta').value});else await refresh(true);el('notice').textContent=''
+}catch(err){el('notice').textContent=err.message}});
+render();setInterval(()=>{if(staff&&!busy&&!document.activeElement?.matches('input'))refresh().catch(err=>el('notice').textContent=err.message)},2500);
+</script></html>
